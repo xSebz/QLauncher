@@ -37,3 +37,7 @@ cuando aparece la ventana real.
 ```bash
 node --test normal/tests/*.test.js hyprland/tests/*.test.js
 ```
+
+## Licencia
+
+[MIT](LICENSE)
