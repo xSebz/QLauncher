@@ -1,4 +1,4 @@
-# Buscador
+# qsheLLauncher
 
 Lanzador de aplicaciones hecho en Quickshell (QML), con aspecto de vidrio y animaciones.
 
