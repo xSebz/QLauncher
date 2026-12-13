@@ -1,4 +1,7 @@
 //@ pragma Env QS_NO_RELOAD_POPUP=1
+// Menos RAM: dibujo por CPU, sin cargar el driver de la GPU.
+// Para volver a la GPU, borrar la linea siguiente.
+//@ pragma Env QT_QUICK_BACKEND=software
 // Buscador de apps: calco de wofi (~/.config/wofi/style.css). Ver README.md.
 // Abrir/cerrar: toggle.sh. Esc o clic fuera cierra.
 //
@@ -16,7 +19,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import QtQuick
 import "search.js" as Search
 
@@ -320,33 +322,6 @@ ShellRoot {
             }
             MouseArea { anchors.fill: parent }   // los clics dentro del panel no cierran
 
-            // [anim 2]
-            HoverHandler { id: hover }
-            ClippingRectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: 17
-                color: "transparent"
-                Canvas {
-                    width: 300; height: 300
-                    x: hover.point.position.x - 150
-                    y: hover.point.position.y - 150
-                    opacity: hover.hovered ? 1 : 0
-                    Behavior on x { SmoothedAnimation { velocity: -1; duration: 160 } }
-                    Behavior on y { SmoothedAnimation { velocity: -1; duration: 160 } }
-                    Behavior on opacity { NumberAnimation { duration: 280 } }
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        const g = ctx.createRadialGradient(150, 150, 0, 150, 150, 150);
-                        g.addColorStop(0, "rgba(255,255,255,0.13)");
-                        g.addColorStop(1, "rgba(255,255,255,0)");
-                        ctx.fillStyle = g;
-                        ctx.fillRect(0, 0, 300, 300);
-                    }
-                }
-            }
-
             // #input (estado con foco)
             Rectangle {
                 id: field
@@ -561,14 +536,12 @@ ShellRoot {
                         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                         // #img
-                        ClippingRectangle {
+                        Item {
                             id: img
                             x: row.selected ? 21 : 15
                             scale: row.selected ? 1.14 : 1
                             anchors.verticalCenter: parent.verticalCenter
                             width: 32; height: 32
-                            radius: 8
-                            color: "transparent"
                             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                             Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 3.2 } }
 

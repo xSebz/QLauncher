@@ -18,6 +18,21 @@ coincidentes resaltadas, alto según resultados y navegación con teclado o mous
 - **Hyprland** (las dos versiones; `normal/` también lo usa para el foco y el cierre al hacer clic fuera).
 - `kitty` para las apps de terminal. Fuente Inter (opcional).
 
+## Memoria
+
+Dibuja por CPU (`QT_QUICK_BACKEND=software`) y usa unos 110 MB (PSS) solo mientras está abierto,
+frente a unos 200 MB con la GPU. Para volver a la GPU, borra esa línea `pragma` en `shell.qml`.
+
+En `hyprland/`, conviene quitar la animación de la capa del vuelo (configuración en Lua):
+
+```lua
+hl.layer_rule({
+    name = "buscador-destino",
+    match = { namespace = "qs-buscador-destino" },
+    no_anim = true,
+})
+```
+
 ## Uso
 
 ```bash

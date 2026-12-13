@@ -1,4 +1,7 @@
 //@ pragma Env QS_NO_RELOAD_POPUP=1
+// Menos RAM: dibujo por CPU, sin cargar el driver de la GPU (~200 -> ~110 MB PSS).
+// Para volver a la GPU, borrar la linea siguiente.
+//@ pragma Env QT_QUICK_BACKEND=software
 // Buscador de apps: calco de wofi (~/.config/wofi/style.css). Ver README.md.
 // Abrir/cerrar: toggle.sh. Esc o clic fuera cierra.
 //
@@ -16,7 +19,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
-import Quickshell.Widgets
 import QtQuick
 import "search.js" as Search
 import "tile.js" as Tile
@@ -89,12 +91,12 @@ ShellRoot {
         }
         // [anim 4] el icono vuela al mosaico donde caera la ventana
         property var world: null   // estado de Hyprland al abrir
-        function toLocal(r) { return Qt.rect(r.x - dest.screen.x, r.y - dest.screen.y, r.w, r.h); }
+        function toLocal(r) { return Qt.rect(r.x - win.screen.x, r.y - win.screen.y, r.w, r.h); }
         function flyOut(i) {
             const row = list.itemAtIndex(i);
             closing = true;
             grab.active = false;
-            const ox = (dest.width - win.width) / 2, oy = win.margins.top;
+            const ox = (win.screen.width - win.width) / 2, oy = win.margins.top;
             const at = row ? row.iconItem.mapToItem(stage, 0, 0) : Qt.point(win.width / 2 - 16, win.height / 2 - 16);
             ghost.x = ox + 20; ghost.y = oy + 20; ghost.width = 480; ghost.height = panel.height;
             flyer.x = ox + at.x; flyer.y = oy + at.y;
@@ -102,8 +104,8 @@ ShellRoot {
             if (row) row.iconItem.opacity = 0;
             dest.shown = 1;
             dest.moving = true;
-            const guess = world ? Tile.predict(world, dest.screen.name) : null;
-            if (dryRun) console.log("PREDICCION", dest.screen.name, JSON.stringify(guess));
+            const guess = world ? Tile.predict(world, win.screen.name) : null;
+            if (dryRun) console.log("PREDICCION", win.screen.name, JSON.stringify(guess));
             aim(guess ? toLocal(guess) : Qt.rect(ox + 20, oy + 20, 480, 380));
             panelOut.start();
             giveUp.start();
@@ -151,7 +153,7 @@ ShellRoot {
                         const r = c ? win.toLocal({ x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1] }) : null;
                         if (win.dryRun) console.log("REAL", JSON.stringify(r));
                         // en otro monitor: no mover nada, solo desvanecer
-                        if (r && r.x >= 0 && r.x < dest.width && r.y >= 0 && r.y < dest.height) win.aim(r);
+                        if (r && r.x >= 0 && r.x < win.screen.width && r.y >= 0 && r.y < win.screen.height) win.aim(r);
                     } catch (err) { console.warn("clients:", err); }
                     leave.restart();
                 }
@@ -364,33 +366,6 @@ ShellRoot {
                 shineBottom: Qt.rgba(0, 0, 0, 0.20)
             }
             MouseArea { anchors.fill: parent }   // los clics dentro del panel no cierran
-
-            // [anim 2]
-            HoverHandler { id: hover }
-            ClippingRectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: 17
-                color: "transparent"
-                Canvas {
-                    width: 300; height: 300
-                    x: hover.point.position.x - 150
-                    y: hover.point.position.y - 150
-                    opacity: hover.hovered ? 1 : 0
-                    Behavior on x { SmoothedAnimation { velocity: -1; duration: 160 } }
-                    Behavior on y { SmoothedAnimation { velocity: -1; duration: 160 } }
-                    Behavior on opacity { NumberAnimation { duration: 280 } }
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        const g = ctx.createRadialGradient(150, 150, 0, 150, 150, 150);
-                        g.addColorStop(0, "rgba(255,255,255,0.13)");
-                        g.addColorStop(1, "rgba(255,255,255,0)");
-                        ctx.fillStyle = g;
-                        ctx.fillRect(0, 0, 300, 300);
-                    }
-                }
-            }
 
             // #input (estado con foco)
             Rectangle {
@@ -606,14 +581,12 @@ ShellRoot {
                         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                         // #img
-                        ClippingRectangle {
+                        Item {
                             id: img
                             x: row.selected ? 21 : 15
                             scale: row.selected ? 1.14 : 1
                             anchors.verticalCenter: parent.verticalCenter
                             width: 32; height: 32
-                            radius: 8
-                            color: "transparent"
                             Behavior on x { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 2.4 } }
                             Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 3.2 } }
 
@@ -679,6 +652,7 @@ ShellRoot {
         property real shown: 0
         property bool moving: false
         screen: win.screen
+        visible: win.launching   // no gasta buffers mientras solo se busca
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
